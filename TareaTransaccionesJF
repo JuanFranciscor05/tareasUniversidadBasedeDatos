@@ -1,0 +1,68 @@
+//Aquí creamos la tabla cuenta//
+
+CREATE TABLE cuenta (
+    id SERIAL PRIMARY KEY,
+    usuario_id INT REFERENCES usuarios(id),
+    monto NUMERIC(18,2) CHECK (monto >= 0)
+);
+
+
+---Aquí insertamos los usuarios en la tabla cuenta----
+INSERT INTO usuarios (nombre, apellido,email) 
+values ('Juan','Perez','juanperez@gmail.com');
+
+
+INSERT INTO usuarios (nombre, apellido,email) 
+values ('Rosa','Perez','rosaperez@gmail.com');
+
+---Aquí seleccionamos los usuarios de la tabla cuenta para ver que se hayan creado correctamente----
+select * from usuarios
+
+--Aquí agregamos las cuentas y las relacionamos al usuario correspondiente--
+INSERT INTO cuenta (usuario_id,monto)
+VALUES (1,1000);
+
+INSERT INTO cuenta (usuario_id,monto)
+VALUES (2,500);
+
+--Aquí seleccionamos todas las cuentas para ver que se hayan creado correctamente--
+SELECT * FROM cuenta
+
+--Esto no estaba en la tarea pero hicimos una consulta utilizando inner join para mostrar más información de las cuentas--
+SELECT A.id,b.id as "Cuenta bancaria",a.nombre,a.apellido,b.monto from usuarios a
+inner join cuenta b on a.id = b.usuario_id
+
+--Aquí iniciamos la transacción de transferencia simple--
+BEGIN TRANSACTION;
+UPDATE cuenta SET monto = monto - 500 WHERE usuario_id = 1;
+
+//Esta otra consulta se hizo en otra sesión para probar la concurrencia--
+
+BEGIN TRANSACTION;
+UPDATE cuenta SET monto = monto + 500 WHERE usuario_id = 1;
+
+//Aquí iniciamos la transacción para hacer el Rollback automático si el usuario no tiene fondos suficientes//
+DO $$
+BEGIN 
+IF COALESCE((SELECT monto  FROM cuenta WHERE usuario_id = 1)) >= 500 THEN 
+
+UPDATE cuenta 
+SET monto = monto - 10000
+WHERE usuario_id = 1;
+
+UPDATE cuenta 
+SET monto = monto + 500 
+WHERE usuario_id =2;
+
+
+ELSE 
+
+RAISE EXCEPTION 'Fondos Insuficientes';
+
+END IF;
+END; 
+
+$$;
+
+
+
